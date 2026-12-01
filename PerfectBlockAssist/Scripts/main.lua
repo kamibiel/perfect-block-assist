@@ -15,7 +15,15 @@
     combos, speed changes and interrupted attacks.
 --]]
 
-local VERSION = "1.0.0"
+-- Loops run on the game thread. A LoopAsync thread runs this mod's Lua at the same time as the game
+-- thread runs its callbacks (new objects, hooks), which can corrupt the mod's Lua state and crash the game.
+local LoopAsync = function(ms, fn)
+    if LoopInGameThreadWithDelay then return LoopInGameThreadWithDelay(ms, function() fn() end) end
+    return _G.LoopAsync(ms, fn)
+end
+
+
+local VERSION = "1.1.0"
 
 local Config = {
     LeadTime     = 1.0,    -- seconds before the hit when the bar appears
@@ -844,7 +852,31 @@ local function loadedMessage()
 end
 if hookAll() then loadedMessage() end
 
+-- config.ini changed by hand or by the KamiHub menu (F6): apply it while playing
+local lastSettingsText
+local function settingsText()
+    local f = io.open(SETTINGS_FILE, "r")
+    if not f then return nil end
+    local t = f:read("a")
+    f:close()
+    return t
+end
+lastSettingsText = settingsText()
+local function reloadIfChanged()
+    local t = settingsText()
+    if not t or t == lastSettingsText then return end
+    lastSettingsText = t
+    loadSettings()
+    Config.BarWidth = SIZES[Config.BarSize] or 340
+    if UI.built then
+        pcall(layoutBar)
+        if Menu.open then pcall(Menu.refresh) end
+    end
+    log("settings reloaded - mode %s", Config.Mode)
+end
+
 local busy = false
+local reloadAt = 0
 LoopAsync(Config.LoopMs, function()
     if busy then return false end
     busy = true
@@ -860,6 +892,10 @@ LoopAsync(Config.LoopMs, function()
                     UI.built = false
                     pcall(build)
                 end
+            end
+            if now() - reloadAt > 1 then
+                reloadAt = now()
+                reloadIfChanged()
             end
             update()
         end)
@@ -878,8 +914,18 @@ local function onKey(fn)
     end
 end
 
+-- With KamiHub installed the options live in its menu (on the same key), so the mod's own menu is off.
+-- MenuKey = OFF in config.ini also turns it off.
+local function kamiHubInstalled()
+    local dir = SETTINGS_FILE:match("^(.*[\\/])[^\\/]+[\\/][^\\/]+$")
+    local f = dir and io.open(dir .. "KamiHub" .. SETTINGS_FILE:match("[\\/]") .. "enabled.txt", "r")
+    if f then f:close() return true end
+    return false
+end
+local ownMenu = Config.MenuKey ~= "OFF" and not kamiHubInstalled()
+if not ownMenu then log("own menu off: the options are in the KamiHub menu") end
 local menuKey = Key[Config.MenuKey] or Key.F6
-RegisterKeyBind(menuKey, onKey(function()
+if ownMenu then RegisterKeyBind(menuKey, onKey(function()
     S.menuDemoStart = now()
     Menu.toggle()
 end))
@@ -887,5 +933,6 @@ RegisterKeyBind(Key.UP_ARROW, onKey(function() Menu.move(-1) end))
 RegisterKeyBind(Key.DOWN_ARROW, onKey(function() Menu.move(1) end))
 RegisterKeyBind(Key.LEFT_ARROW, onKey(function() Menu.change(-1) end))
 RegisterKeyBind(Key.RIGHT_ARROW, onKey(function() Menu.change(1) end))
+end
 
 log("v%s starting", VERSION)

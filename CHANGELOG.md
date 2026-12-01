@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-01)
+
+- Joins the [KamiHub](https://github.com/kamibiel/kami-hub) menu (F6): the options show up as a tab there.
+  With KamiHub installed, the mod's own F6 menu turns off; without it, it works as before.
+- `config.ini` changes (by hand or from KamiHub) apply while you play, no restart needed.
+- `MenuKey = OFF` in `config.ini` turns the mod's own menu off.
+- The loop now runs on the game thread (fixes rare crashes inside UE4SS on long sessions).
+
 ## 1.0.0 (2026-10-29)
 
 First release.

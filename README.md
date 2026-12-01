@@ -59,6 +59,10 @@ Press **F6** in game to open the menu.
 
 While the menu is open in bar mode, the bar keeps running as a preview so you can adjust it.
 
+**With [KamiHub](https://github.com/kamibiel/kami-hub) installed** (new in 1.1.0), the same options are in the
+KamiHub menu, also on **F6**, together with the other Kami mods, and the mod's own menu turns off. Changes made
+there, or by hand in `config.ini`, apply while you play.
+
 ## Configuration
 
 The menu writes `PerfectBlockAssist\config.ini`. You can also edit it by hand:
